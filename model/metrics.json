@@ -1,63 +1,63 @@
 {
-  "accuracy": 0.6708,
-  "macro_precision": 0.6931,
-  "macro_recall_sensitivity": 0.7579,
-  "macro_specificity": 0.8695,
-  "macro_f1": 0.7097,
+  "accuracy": 0.8229,
+  "macro_precision": 0.8525,
+  "macro_recall_sensitivity": 0.8227,
+  "macro_specificity": 0.9316,
+  "macro_f1": 0.8254,
   "per_class": {
     "MildDemented": {
-      "precision": 0.4537,
-      "recall_sensitivity": 0.7623,
-      "specificity": 0.8663,
-      "f1": 0.5688,
+      "precision": 0.7267,
+      "recall_sensitivity": 0.959,
+      "specificity": 0.9475,
+      "f1": 0.8269,
       "support": 122
     },
     "ModerateDemented": {
-      "precision": 0.875,
-      "recall_sensitivity": 1.0,
-      "specificity": 0.999,
-      "f1": 0.9333,
+      "precision": 1.0,
+      "recall_sensitivity": 0.7143,
+      "specificity": 1.0,
+      "f1": 0.8333,
       "support": 7
     },
     "NonDemented": {
-      "precision": 0.741,
-      "recall_sensitivity": 0.7818,
-      "specificity": 0.7357,
-      "f1": 0.7608,
+      "precision": 0.9241,
+      "recall_sensitivity": 0.7733,
+      "specificity": 0.9385,
+      "f1": 0.842,
       "support": 472
     },
     "VeryMildDemented": {
-      "precision": 0.7028,
-      "recall_sensitivity": 0.4875,
-      "specificity": 0.8769,
-      "f1": 0.5757,
+      "precision": 0.7594,
+      "recall_sensitivity": 0.844,
+      "specificity": 0.8403,
+      "f1": 0.7995,
       "support": 359
     }
   },
   "confusion_matrix": [
     [
-      93,
+      117,
       0,
-      10,
-      19
+      3,
+      2
     ],
     [
-      0,
-      7,
-      0,
-      0
-    ],
-    [
-      47,
       1,
-      369,
-      55
+      5,
+      0,
+      1
     ],
     [
-      65,
+      14,
       0,
-      119,
-      175
+      365,
+      93
+    ],
+    [
+      29,
+      0,
+      27,
+      303
     ]
   ],
   "class_names": [
