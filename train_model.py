@@ -49,21 +49,23 @@ def build_datasets(data_dir, batch_size):
     val_ds = holdout.take(val_batches)
     test_ds = holdout.skip(val_batches)
 
-    rescale = layers.Rescaling(1.0 / 255)
+    # VGG19's ImageNet weights expect caffe-style preprocessing (BGR order,
+    # ImageNet channel means subtracted), NOT simple [0,1] rescaling.
+    preprocess = tf.keras.applications.vgg19.preprocess_input
     augment = tf.keras.Sequential([
-        layers.RandomRotation(0.05),
-        layers.RandomTranslation(0.05, 0.05),
-        layers.RandomZoom(0.10),
+        layers.RandomRotation(0.02),
+        layers.RandomTranslation(0.03, 0.03),
+        layers.RandomZoom(0.05),
         layers.RandomFlip("horizontal"),
     ])
 
     autotune = tf.data.AUTOTUNE
     train_ds = (train_full
-                .map(lambda x, y: (augment(rescale(x), training=True), y),
+                .map(lambda x, y: (preprocess(augment(x, training=True)), y),
                      num_parallel_calls=autotune)
                 .prefetch(autotune))
-    val_ds = val_ds.map(lambda x, y: (rescale(x), y)).prefetch(autotune)
-    test_ds = test_ds.map(lambda x, y: (rescale(x), y)).prefetch(autotune)
+    val_ds = val_ds.map(lambda x, y: (preprocess(x), y)).prefetch(autotune)
+    test_ds = test_ds.map(lambda x, y: (preprocess(x), y)).prefetch(autotune)
     return train_ds, val_ds, test_ds, class_names, train_full
 
 
@@ -72,7 +74,8 @@ def compute_class_weights(train_full, n_classes):
     for _, y in train_full.unbatch():
         counts[int(np.argmax(y))] += 1
     total = counts.sum()
-    return {i: float(total / (n_classes * c)) for i, c in enumerate(counts)}
+    return {i: float(min(total / (n_classes * c), 3.0))
+            for i, c in enumerate(counts)}
 
 
 def build_model(n_classes):
@@ -93,11 +96,13 @@ def build_model(n_classes):
     return model, base
 
 
-def fine_tune(model, base, lr=1e-5):
-    """Phase 2: unfreeze block5 of VGG19 and continue at a low learning rate."""
+def fine_tune(model, base, lr=3e-5):
+    """Phase 2: unfreeze block4 and block5 of VGG19 and continue at a low
+    learning rate; medical grayscale images need deeper adaptation than
+    photo-domain transfer."""
     base.trainable = True
     for layer in base.layers:
-        layer.trainable = layer.name.startswith("block5")
+        layer.trainable = layer.name.startswith(("block4", "block5"))
     model.compile(optimizer=tf.keras.optimizers.Adam(lr),
                   loss="categorical_crossentropy", metrics=["accuracy"])
 
@@ -203,7 +208,7 @@ def main():
     ap.add_argument("--data_dir", required=True)
     ap.add_argument("--out_dir", default="model")
     ap.add_argument("--epochs", type=int, default=12)
-    ap.add_argument("--fine_tune_epochs", type=int, default=6)
+    ap.add_argument("--fine_tune_epochs", type=int, default=12)
     ap.add_argument("--batch_size", type=int, default=32)
     args = ap.parse_args()
 
@@ -220,7 +225,7 @@ def main():
     model.summary()
 
     callbacks = [
-        tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=4,
+        tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=6,
                                          restore_best_weights=True),
         tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5,
                                              patience=2, min_lr=1e-6),
